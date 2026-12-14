@@ -5,7 +5,11 @@
 A Mac app for playing the PC versions of Harry Potter and the Sorcerer's Stone, Chamber of Secrets and
 Prisoner of Azkaban.
 
-![HP Launcher](docs/screenshot.png)
+<p>
+  <img src="docs/screenshot-hp1.png" width="32%" alt="Sorcerer's Stone">
+  <img src="docs/screenshot-hp2.png" width="32%" alt="Chamber of Secrets">
+  <img src="docs/screenshot-hp3.png" width="32%" alt="Prisoner of Azkaban">
+</p>
 
 [Download the latest release](https://github.com/macprotips/hp-launcher/releases/latest) (Apple silicon,
 macOS 26).

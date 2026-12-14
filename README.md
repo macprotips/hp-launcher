@@ -2,73 +2,70 @@
 
 # HP Launcher
 
-Play the PC versions of *Harry Potter and the Sorcerer's Stone*, *Chamber of Secrets* and *Prisoner of
-Azkaban* on a Mac, from your own game files.
+A Mac app for playing the PC versions of Harry Potter and the Sorcerer's Stone, Chamber of Secrets and
+Prisoner of Azkaban.
 
 ![HP Launcher](docs/screenshot.png)
 
-## Three ways to play
+[Download the latest release](https://github.com/macprotips/hp-launcher/releases/latest) (Apple silicon,
+macOS 26).
 
-- **Original**: the Windows game as it shipped, run through [CrossOver](https://www.codeweavers.com/crossover)
-  with [dgVoodoo 2](http://dege.freeweb.hu/dgVoodoo2/) for the graphics.
-- **Remastered** (beta): the game running natively on the Mac. See below.
-- **Custom**: an engine you choose, such as [OpenHP1](https://github.com/SplittyDev/openhp1) for
-  *Sorcerer's Stone*, set up for you.
+You'll need your own legally obtained copies of the games. No game files come with this repo or the app.
+Point it at your installed game folder, a ZIP or a disc image and it makes its own copy to play from.
+Your original files are never changed.
 
-The games aren't included. Choose your installed copy, a ZIP of it or a disc image. The app makes its own
-copy and never changes yours.
+## Ways to play
 
-## The remasters (beta)
+Each game has up to three options.
 
-The originals are Unreal Engine games built for Windows on x86. The remasters are native arm64 engines
-that load the shipped packages and run the games' own UnrealScript, so there's no Wine, no x86
-translation and no Direct3D wrapper in the way.
+Original runs the actual Windows game in [CrossOver](https://www.codeweavers.com/crossover), with
+[dgVoodoo 2.79.3](http://dege.freeweb.hu/dgVoodoo2/) handling the graphics. Newer dgVoodoo versions crash
+these games, so Setup links straight to the right one.
 
-- **Chamber of Secrets**: a fork of [SurrealEngine](https://github.com/dpjudas/SurrealEngine), the
-  open-source Unreal Engine 1 reimplementation, extended with the engine classes and natives HP2 adds.
-  It renders through Vulkan on MoltenVK and handles gamepads through SDL3. `Game.exe` never runs, so
-  copies with SafeDisc work.
-- **Prisoner of Azkaban**: HP3 is built on Unreal Engine 2, which SurrealEngine doesn't cover, so it has
-  its own engine, written from scratch in C++ with an UnrealScript VM and a Metal renderer. It expects
-  the North American release and is keyboard and mouse only for now.
+Remastered is the part I've been working on: Chamber of Secrets and Prisoner of Azkaban running natively
+on Apple silicon. Both are in beta and both are built into the app. More on them below.
 
-Both are playable start to finish. They're beta, so expect differences from the originals in places.
-They're developed separately and ship inside the app; building this repository alone gives you Original
-and Custom.
+Custom lets you plug in someone else's engine. [OpenHP1](https://github.com/SplittyDev/openhp1) works for
+Sorcerer's Stone, and the launcher sets it up for you.
+
+## The remasters
+
+The originals are Unreal Engine games for Windows. Instead of emulating them, the remasters are native
+engines that load each game's own packages and run its UnrealScript directly. No Wine, no Rosetta.
+
+Chamber of Secrets runs on a fork of [SurrealEngine](https://github.com/dpjudas/SurrealEngine), the open
+source Unreal Engine 1 reimplementation, with the classes and natives HP2 needs added on top. It renders
+through Vulkan on MoltenVK and uses SDL3 for controllers. The game's exe never runs, so disc copies with
+SafeDisc work fine.
+
+Prisoner of Azkaban is Unreal Engine 2, which SurrealEngine doesn't support. That one is its own engine,
+written from scratch in C++ with its own UnrealScript VM and a Metal renderer. For now it only accepts the
+North American release and there's no controller support yet.
+
+You can play both all the way through, but there are still some differences from the originals. If you
+hit something, open an issue.
 
 ## Requirements
 
-- An Apple silicon Mac with macOS 26
-- Your own PC copy of the game
-- For Original: CrossOver 26 or later (CrossOver Preview is much faster) and dgVoodoo 2.79.3, which Setup
-  links to
+- Apple silicon Mac on macOS 26
+- Your own legally obtained PC copies of the games
+- For Original: CrossOver 26 or later (or CrossOver Preview) and dgVoodoo 2.79.3
 
 ## Building
 
-Needs Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You'll need Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
-tools/test.sh     # unit tests
-tools/build.sh    # build/HP Launcher.app
+tools/test.sh
+tools/build.sh
 ```
 
-The build signs with a Developer ID certificate. Set `DEVELOPMENT_TEAM` in `project.yml` to your own.
-
-## Layout
-
-| Folder | |
-| --- | --- |
-| `App/Sources/Import` | turning a folder, ZIP or disc image into the app's copy |
-| `App/Sources/Original` | running the Windows games under CrossOver |
-| `App/Sources/Remastered` | starting the native engines |
-| `App/Sources/Custom` | running an engine the player chooses |
-| `App/Sources/UI` | the window, setup, settings and the night scenes |
-
-Design notes are in [docs/Design.md](docs/Design.md).
+Change `DEVELOPMENT_TEAM` in `project.yml` to your own to sign it. The remaster engines aren't part of this
+repo, so a build from source only has Original and Custom.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The license covers this code only, not the games or the Remastered engines.
+MIT for the launcher code. It doesn't cover the games or the remaster engines.
 
-HP Launcher is an independent project, not affiliated with or endorsed by Warner Bros., Electronic Arts or
-CodeWeavers. Harry Potter names are trademarks of their owners.
+Not affiliated with Warner Bros., Electronic Arts or CodeWeavers. Harry Potter is a trademark of its
+owners.

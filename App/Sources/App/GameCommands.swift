@@ -14,7 +14,7 @@ struct GameCommands: Commands {
             }
             Divider()
             ForEach(Edition.allCases, id: \.self) { choice in
-                Toggle(choice.title, isOn: Binding(get: { edition == choice }, set: { if $0 { library.setEdition(choice, for: game) } }))
+                Toggle(choice == .remastered && game.remasteredIsBeta ? "Remastered (Beta)" : choice.title, isOn: Binding(get: { edition == choice }, set: { if $0 { library.setEdition(choice, for: game) } }))
                     .disabled(!library.available(choice, for: game))
             }
             if library.offersNewGame(game) {

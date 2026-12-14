@@ -10,6 +10,9 @@ extension GameID {
         }
     }
 
+    /// Shown with a BETA tag beside the edition.
+    var remasteredIsBeta: Bool { self != .hp1 }
+
     /// The engine's own folder under Application Support, for saves and settings.
     var remasteredDataFolder: String { self == .hp3 ? "HP3 Native" : "HP2 Native" }
 

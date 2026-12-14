@@ -15,12 +15,12 @@ struct HelpView: View {
             "After that, click Play.",
         ]),
         Topic(title: "Your game files", lines: [
-            "HP Launcher doesn’t include the games. It uses your own PC copy.",
+            "HP Launcher doesn’t include any game files. It uses your own legally obtained PC copy.",
             "In Setup, choose the folder the game is installed in, a ZIP of that folder, or a disc image.",
             "Your files are only read. HP Launcher keeps its own copy and never changes yours.",
         ]),
         Topic(title: "Remastered", lines: [
-            "A new engine that runs your game files natively on your Mac. It needs nothing else.",
+            "A new engine that runs your game files natively on your Mac, with no CrossOver or graphics add-on.",
             "Available for Chamber of Secrets and Prisoner of Azkaban. Sorcerer’s Stone follows in a later update.",
             "Both are in beta: the whole story plays through, and some details may still differ from the original.",
             "Chamber of Secrets plays any PC copy, including one with disc copy protection, and works with controllers. Prisoner of Azkaban needs the North American PC release and uses the keyboard and mouse for now.",
@@ -41,7 +41,7 @@ struct HelpView: View {
             "Custom engines keep their own saves and settings. HP Launcher doesn’t check or support them, so ask their developers about problems.",
         ]),
         Topic(title: "Original", lines: [
-            "The game exactly as it shipped, running through CrossOver from CodeWeavers. Get CrossOver 26 or newer, or CrossOver Preview, which is much faster.",
+            "The game exactly as it shipped, running through CrossOver 26 or newer, or CrossOver Preview, from CodeWeavers.",
             "It also needs dgVoodoo 2.79.3, a free graphics add-on. Setup has a link to download it; newer releases crash these games under CrossOver.",
             "Discs from those years carry copy protection that can’t run on a modern system. Original needs a copy without it. Remastered doesn’t.",
         ]),

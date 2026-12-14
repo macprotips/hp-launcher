@@ -142,6 +142,7 @@ private struct EditionTabs: View {
                 let selected = edition == selection
                 let offered = available(edition)
                 Button { withAnimation(.snappy(duration: 0.25)) { choose(edition) } } label: {
+                    HStack(alignment: .top, spacing: 6) {
                     VStack(spacing: 7) {
                         Text(edition.title.uppercased())
                             .font(Theme.display(13))
@@ -152,6 +153,8 @@ private struct EditionTabs: View {
                             if selected { Capsule().fill(Theme.gold).frame(height: 1.5).matchedGeometryEffect(id: "rule", in: rule) }
                         }
                     }
+                    if edition == .remastered && game.remasteredIsBeta && offered { BetaTag() }
+                    }
                     .fixedSize()
                     .contentShape(Rectangle())
                 }
@@ -159,9 +162,24 @@ private struct EditionTabs: View {
                 .disabled(!offered)
                 .help(offered ? edition.summary(for: game) : "Remastered isn’t available for \(game.title) yet.")
                 .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityLabel(edition == .remastered && game.remasteredIsBeta ? "Remastered, beta" : edition.title)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Edition")
+    }
+}
+
+/// A small outlined tag for an edition that's still in beta.
+private struct BetaTag: View {
+    var body: some View {
+        Text("BETA")
+            .font(.system(size: 8.5, weight: .semibold))
+            .tracking(0.9)
+            .foregroundStyle(Theme.gold)
+            .padding(.horizontal, 4.5)
+            .padding(.vertical, 1.5)
+            .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.65), lineWidth: 0.75))
+            .offset(y: -1)
     }
 }

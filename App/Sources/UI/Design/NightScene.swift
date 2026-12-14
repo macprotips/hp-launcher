@@ -118,7 +118,12 @@ struct NightScene: View {
         // The castle on its hill, one silhouette: the towers run down into the hill.
         let hill = ground([(0.46, 0.90), (0.55, 0.74), (0.61, 0.66), (0.66, 0.632), (0.72, 0.625), (0.80, 0.628),
                            (0.86, 0.645), (0.93, 0.69), (1.02, 0.72)], size)
-        let castle = Self.castlePaths(base: CGPoint(x: w * 0.72, y: h * 0.628), scale: h / 760)
+        var castle = Self.castlePaths(base: CGPoint(x: w * 0.72, y: h * 0.628), scale: h / 760)
+        if game == .hp3 {
+            // Seen from across the lake: the castle faces the other way.
+            let mirror = CGAffineTransform(translationX: w * 0.72 * 2, y: 0).scaledBy(x: -1, y: 1)
+            castle = (castle.shape.applying(mirror), castle.lit.applying(mirror))
+        }
         c.fill(hill, with: .color(p.farHill))
         c.fill(castle.shape, with: .color(p.farHill))
         drawWindows(&c, castle.lit, s)

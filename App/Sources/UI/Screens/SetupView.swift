@@ -16,11 +16,7 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 24) {
             let edition = library.state(game).edition
             let original = edition == .original
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Set Up \(game.title)").font(Theme.display(26))
-                Text(library.isReady(game) ? "Ready to play." : subtitle(edition))
-                    .font(.system(size: 14)).foregroundStyle(.secondary)
-            }
+            Text("Set Up \(game.title)").font(Theme.display(26))
             VStack(spacing: 0) {
                 if original {
                     Step(number: 1, title: "CrossOver", detail: crossOverDetail, done: library.crossOver != nil,
@@ -102,14 +98,6 @@ struct SetupView: View {
         }
     }
 
-    private func subtitle(_ edition: Edition) -> String {
-        switch edition {
-        case .original: "Three steps, done once."
-        case .remastered: "One step: add your copy of the game."
-        case .custom: "Two steps: your copy of the game, then the engine to run it."
-        }
-    }
-
     private func engineDetail(_ engine: CustomEngine?) -> String {
         guard let engine else {
             return game == .hp1
@@ -148,13 +136,7 @@ struct SetupView: View {
         guard let crossOver = library.crossOver else {
             return "Runs the original Windows games. Get CrossOver 26 or newer, or CrossOver Preview, from [codeweavers.com](https://www.codeweavers.com/crossover), then choose it here."
         }
-        switch try? crossOver.support() {
-        case .tested: return "\(crossOver.name) is ready."
-        default:
-            return crossOver.kind == .x86
-                ? "\(crossOver.name) works, but runs these games slowly. CrossOver Preview is much faster."
-                : "\(crossOver.name) is ready. This version hasn’t been tested with HP Launcher yet."
-        }
+        return "\(crossOver.name) is ready."
     }
 }
 

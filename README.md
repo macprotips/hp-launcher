@@ -42,8 +42,8 @@ Prisoner of Azkaban is Unreal Engine 2, which SurrealEngine doesn't support. Tha
 written from scratch in C++ with its own UnrealScript VM and a Metal renderer. For now it only accepts the
 North American release and there's no controller support yet.
 
-You can play both all the way through, but there are still some differences from the originals. If you
-hit something, open an issue.
+You can play both all the way through. They're beta, so expect differences from the originals in places
+and please [report them](https://github.com/macprotips/hp-launcher/issues) if possible!
 
 ## Requirements
 

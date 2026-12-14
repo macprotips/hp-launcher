@@ -1,0 +1,32 @@
+name: Problem
+description: Something isn't working, or a remaster plays differently from the original.
+body:
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options: ["Sorcerer's Stone", "Chamber of Secrets", "Prisoner of Azkaban"]
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options: [Original, Remastered, Custom]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you saw. Screenshots or a short video help.
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      placeholder: MacBook Air M2, macOS 26.1
+  - type: markdown
+    attributes:
+      value: Please don't attach game files.

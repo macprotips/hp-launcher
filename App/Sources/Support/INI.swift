@@ -38,7 +38,11 @@ enum INI {
     static func read(_ url: URL) throws -> String {
         let data = try Data(contentsOf: url)
         try require(data.count <= 8 << 20, "\(url.lastPathComponent) is too large to be a settings file.")
-        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return String(data: data, encoding: .utf16) ?? "" }
-        return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? ""
+        // Never "", which would be written back over the player's settings.
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
+            guard let text = String(data: data, encoding: .utf16) else { throw LauncherError("\(url.lastPathComponent) couldn’t be read. Run Setup again.") }
+            return text
+        }
+        return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? String(decoding: data, as: UTF8.self)
     }
 }

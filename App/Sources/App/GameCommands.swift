@@ -8,19 +8,25 @@ struct GameCommands: Commands {
         CommandMenu("Game") {
             let game = library.selected
             let edition = library.state(game).edition
+            let busy = library.activity != nil || library.running != nil
+            Button(library.canContinue(game) ? "Continue" : "Play") { library.start(game) }
+                .keyboardShortcut("p", modifiers: .command)
+                .disabled(!library.isReady(game) || busy)
+            Divider()
             ForEach(Array(GameID.allCases.enumerated()), id: \.element) { index, id in
                 Button(id.title) { library.selected = id }
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
             }
             Divider()
-            ForEach(Edition.allCases, id: \.self) { choice in
+            ForEach(Array(Edition.allCases.enumerated()), id: \.element) { index, choice in
                 Toggle(choice == .remastered && game.remasteredIsBeta ? "Remastered (Beta)" : choice.title, isOn: Binding(get: { edition == choice }, set: { if $0 { library.setEdition(choice, for: game) } }))
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
                     .disabled(!library.available(choice, for: game))
             }
             if library.offersNewGame(game) {
                 Button("Start a New Game") { library.start(game, newGame: true) }
                     .keyboardShortcut("n", modifiers: .command)
-                    .disabled(!library.isReady(game) || library.activity != nil || library.running != nil)
+                    .disabled(!library.isReady(game) || busy)
             }
             Button("Set Up \(game.title)…") { library.showingSetup = true }
                 .keyboardShortcut("u", modifiers: .command)

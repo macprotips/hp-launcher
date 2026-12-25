@@ -1,13 +1,11 @@
 import Foundation
 
-/// dgVoodoo 2 turns the games' old Direct3D into Direct3D 11 for CrossOver to run on Metal. Players
-/// supply the ZIP. Only 2.79.3 works: 2.87.7 crashes HP2 at startup, because CrossOver's DXMT can't
-/// create its swapchain ("cross-process swapchain not supported yet").
+/// dgVoodoo 2 turns the games' old Direct3D into Direct3D 11, which CrossOver runs on Metal. Only 2.79.3
+/// works: 2.87.7 crashes HP2 at startup (DXMT: "cross-process swapchain not supported yet").
 enum Graphics {
     static let supportedVersion = "2.79.3"
-    /// The author no longer hosts 2.79.3. This is the unmodified ZIP in a public archive of releases, pinned
-    /// to one commit; its size matches the original (5,201,822 bytes). dgVoodoo's terms forbid bundling it
-    /// in a launcher, so the player downloads it and chooses it in Setup.
+    /// The unmodified ZIP from a public archive, as the author no longer hosts it. dgVoodoo's terms forbid
+    /// bundling it in a launcher.
     static let download = "https://github.com/masterotaku/dgVoodoo-binaries/raw/538ea501d0f4c14b17b3752694059b54a4e3a13e/dgVoodoo2_79_3.zip"
 
     static func isInstalled(_ paths: GamePaths) -> Bool { installedVersion(paths) == supportedVersion }
@@ -44,18 +42,18 @@ enum Graphics {
 
     static func install(from archive: URL, into paths: GamePaths) async throws {
         let size = Int64((try? archive.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-        try require(size > 0 && size < 64 << 20, "That isn’t a dgVoodoo ZIP. Download dgVoodoo 2 from its author and choose the ZIP file itself.")
+        try require(size > 0 && size < 64 << 20, "That isn’t a dgVoodoo ZIP. Use the Download link in this step, then choose the ZIP itself.")
         let work = paths.root.appending(path: ".Graphics-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: work) }
         try await Command.check(URL(filePath: "/usr/bin/ditto"), ["-x", "-k", archive.path, work.path],
-                                log: paths.log, failure: "The dgVoodoo ZIP couldn’t be opened. Download it again from its author.")
+                                log: paths.log, failure: "The dgVoodoo ZIP couldn’t be opened. Download it again with the link in this step.")
         var found: [(name: String, dll: URL)] = []
         for name in paths.game.wrapperDLLs {
             guard let dll = Files.resolve("MS/x86/\(name)", in: work) else {
-                throw LauncherError("That isn’t a dgVoodoo 2 ZIP, or it’s incomplete. Download dgVoodoo 2 from its author and choose the ZIP file itself.")
+                throw LauncherError("That isn’t a dgVoodoo ZIP, or it’s incomplete. Use the Download link in this step, then choose the ZIP itself.")
             }
             guard let version = version(of: dll) else {
-                throw LauncherError("That isn’t a dgVoodoo 2 ZIP. Download dgVoodoo 2.79.3 from its author and choose the ZIP file itself.")
+                throw LauncherError("That isn’t a dgVoodoo 2.79.3 ZIP. Use the Download link in this step, then choose the ZIP itself.")
             }
             try require(version == supportedVersion,
                         "That’s dgVoodoo \(version). These games need 2.79.3, because newer releases crash them under CrossOver. Use the Download link in this step to get it.")
@@ -73,7 +71,7 @@ enum Graphics {
             try? FileManager.default.removeItem(at: paths.graphicsArchive)
             try FileManager.default.copyItem(at: archive, to: paths.graphicsArchive)
         }
-        try require(isInstalled(paths), "Graphics support couldn’t be installed. Open the log for details.")
+        try require(isInstalled(paths), "Graphics support couldn’t be installed. Click Show Log for details.")
     }
 
     /// Rewritten before each launch, so a hand-edited or older file can't break the game.

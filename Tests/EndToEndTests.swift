@@ -95,9 +95,12 @@ final class EndToEndTests: XCTestCase {
     }
 }
 
-private final class Flag: @unchecked Sendable {
-    private var value = false
-    private let lock = NSLock()
-    func set() { lock.withLock { value = true } }
-    var isSet: Bool { lock.withLock { value } }
+private extension GameID {
+    var windowTitle: String {
+        switch self {
+        case .hp1: "Harry Potter and the Sorcerer's Stone"
+        case .hp2: "Harry Potter and the Chamber of Secrets"
+        case .hp3: "Harry Potter and the Prisoner of Azkaban"
+        }
+    }
 }

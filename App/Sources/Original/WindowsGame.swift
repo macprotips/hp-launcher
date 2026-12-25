@@ -24,14 +24,6 @@ extension GameID {
         }
     }
 
-    var windowTitle: String {
-        switch self {
-        case .hp1: "Harry Potter and the Sorcerer's Stone"
-        case .hp2: "Harry Potter and the Chamber of Secrets"
-        case .hp3: "Harry Potter and the Prisoner of Azkaban"
-        }
-    }
-
     /// dgVoodoo DLLs: HP1 and HP2 draw with Direct3D 7, HP3 with Direct3D 8.
     var wrapperDLLs: [String] { self == .hp3 ? ["D3D8.dll"] : ["DDraw.dll", "D3DImm.dll"] }
 

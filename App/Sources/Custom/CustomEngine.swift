@@ -12,12 +12,10 @@ struct CustomEngine: Codable, Equatable, Sendable {
     var isApp: Bool { url.pathExtension == "app" }
     var exists: Bool { isApp ? Files.isDirectory(url) : FileManager.default.isExecutableFile(atPath: path) }
 
-    /// OpenHP1 (github.com/SplittyDev/openhp1), the open-source Sorcerer's Stone engine. It ignores the
-    /// folder it starts in and reads the game's location from its own OpenHP1.ini.
+    /// github.com/SplittyDev/openhp1. It takes the game's location from OpenHP1.ini, not the folder it starts in.
     var isOpenHP1: Bool { url.lastPathComponent == "openhp1-game" }
 
-    /// Downloaded from the internet and not yet opened: macOS will block it the first time until the
-    /// player chooses Open Anyway in Privacy & Security. Flag 0x40 marks a file the player has approved.
+    /// True for a download macOS will block until the player clicks Open Anyway. Quarantine flag 0x40 means approved.
     var needsApproval: Bool {
         var value = [UInt8](repeating: 0, count: 128)
         let length = getxattr(path, "com.apple.quarantine", &value, value.count, 0, 0)
@@ -38,44 +36,35 @@ struct CustomEngine: Codable, Equatable, Sendable {
     }
 }
 
-/// Starts a custom engine in the game folder. Apps go through Launch Services, so macOS can ask the
-/// player to approve an engine downloaded from the internet the first time.
+/// Starts a custom engine. A program runs in the game folder. An app opens through Launch Services,
+/// which sets no working folder but lets macOS ask the player to approve a downloaded app.
 struct CustomLaunch {
     let paths: GamePaths
     let engine: CustomEngine
 
     struct Running: Sendable {
-        let wait: @Sendable () async -> Void
+        /// Returns once the engine quits, with its exit status where macOS reports one.
+        let wait: @Sendable () async -> Int32?
         let stop: @Sendable () -> Void
     }
 
     func start() async throws -> Running {
         try require(engine.exists, "\(engine.name) isn’t where it was. Choose it again in Setup.")
         let arguments = engine.argumentList(game: paths.install)
-        Log.append("", to: paths.log, command: ([engine.name] + arguments).joined(separator: " "))
         if engine.isApp {
+            Log.append("", to: paths.log, command: ([engine.name] + arguments).joined(separator: " "))
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.arguments = arguments
             configuration.createsNewApplicationInstance = true
             let app = try await NSWorkspace.shared.openApplication(at: engine.url, configuration: configuration)
-            return Running(wait: { while !app.isTerminated { try? await Task.sleep(for: .seconds(2)) } }, stop: { app.terminate() })
+            return Running(wait: { while !app.isTerminated { try? await Task.sleep(for: .seconds(2)) }; return nil }, stop: { app.terminate() })
         }
-        let process = Process()
-        process.currentDirectoryURL = paths.install
-        process.executableURL = engine.url
-        process.arguments = arguments
-        if engine.isOpenHP1 { process.environment = try openHP1Environment() }
-        let handle = try FileHandle(forWritingTo: paths.log)
-        defer { try? handle.close() }
-        _ = try handle.seekToEnd()
-        process.standardOutput = handle
-        process.standardError = handle
-        try process.run()
-        return Running(wait: { process.waitUntilExit() }, stop: { process.terminate() })
+        let process = try Command.launch(engine.url, arguments, environment: engine.isOpenHP1 ? try openHP1Environment() : nil,
+                                         directory: paths.install, log: paths.log)
+        return Running(wait: { process.waitUntilExit(); return process.terminationStatus }, stop: { process.terminate() })
     }
 
-    /// OpenHP1 gets a settings folder of its own here, with Root set to the imported copy. Its saves
-    /// and other settings live there too, apart from any standalone OpenHP1 setup.
+    /// Points OpenHP1 at the imported copy. Its settings and saves stay apart from any standalone OpenHP1.
     private func openHP1Environment() throws -> [String: String] {
         let settings = paths.root.appending(path: "Custom/OpenHP1")
         try Files.makeDirectory(settings)

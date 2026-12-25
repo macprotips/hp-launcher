@@ -32,13 +32,7 @@ struct Bottle: Sendable {
     /// replaced with real folders so saves stay in the bottle.
     func prepare() async throws {
         try Files.makeDirectory(paths.bottles)
-        if !Files.exists(paths.bottle.appending(path: "cxbottle.conf")) {
-            try await Command.check(crossOver.cxbottle,
-                                    ["--bottle", paths.game.bottleName, "--create", "--template", "win10_64"]
-                                        + (crossOver.kind == .arm64 ? ["--winearch", "arm64"] : []),
-                                    environment: environment, log: paths.log, timeout: 300,
-                                    failure: "CrossOver couldn’t create a place for the game. Open the log for details.")
-        }
+        if !Files.exists(paths.bottle.appending(path: "cxbottle.conf")) { try await create() }
         try requireMatchingKind()
         let user = paths.bottle.appending(path: "drive_c/users/crossover")
         for name in ["Documents", "Downloads", "Music", "Pictures", "Videos", "Desktop"] {
@@ -49,6 +43,21 @@ struct Bottle: Sendable {
         // Relative, so the data folder can move.
         if !Files.exists(paths.bottleInstall) && !Files.isSymlink(paths.bottleInstall) {
             try FileManager.default.createSymbolicLink(atPath: paths.bottleInstall.path, withDestinationPath: "../../../Game")
+        }
+    }
+
+    private func create() async throws {
+        let isNew = !Files.exists(paths.bottle)
+        do {
+            try await Command.check(crossOver.cxbottle,
+                                    ["--bottle", paths.game.bottleName, "--create", "--template", "win10_64"]
+                                        + (crossOver.kind == .arm64 ? ["--winearch", "arm64"] : []),
+                                    environment: environment, log: paths.log, timeout: 300,
+                                    failure: "CrossOver couldn’t create a place for the game. Click Show Log for details.")
+        } catch {
+            // A half-made bottle breaks every later launch. An older one may hold saves, so it stays.
+            if isNew { try? FileManager.default.removeItem(at: paths.bottle) }
+            throw error
         }
     }
 

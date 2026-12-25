@@ -116,10 +116,14 @@ final class ImportTests: XCTestCase {
         // What playing leaves behind: a save and the game's settings, both inside the game folder.
         let save = paths.saves(.original)!.appending(path: "save0.usa")
         try Data("progress".utf8).write(to: save)
+        let nested = save.deletingLastPathComponent().appending(path: "Backup/save1.usa")
+        try Files.makeDirectory(nested.deletingLastPathComponent())
+        try Data("older".utf8).write(to: nested)
         try Data("[Keys]\r\n".utf8).write(to: paths.system.appending(path: "HP.ini"))
 
         _ = try await Importer(paths: paths).run(from: source)
         XCTAssertEqual(try Data(contentsOf: save), Data("progress".utf8))
+        XCTAssertEqual(try Data(contentsOf: nested), Data("older".utf8))
         XCTAssertEqual(try String(contentsOf: paths.system.appending(path: "HP.ini"), encoding: .utf8), "[Keys]\r\n")
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: paths.root.path).filter { $0.hasPrefix(".") }
         XCTAssertEqual(leftovers, [], "Setup must clean up its work folders.")
@@ -139,7 +143,7 @@ final class ImportTests: XCTestCase {
         try fm.createDirectory(at: work, withIntermediateDirectories: true)
         try fm.moveItem(at: paths.install, to: work.appending(path: "Previous"))
         try fm.moveItem(at: paths.record, to: work.appending(path: "Previous.json"))
-        Importer.removeLeftovers(in: paths.root, game: .hp1)
+        await Importer.removeLeftovers(in: paths)
         XCTAssertEqual(try Data(contentsOf: save), Data("progress".utf8))
         XCTAssertTrue(Files.exists(paths.record))
         XCTAssertFalse(Files.exists(work))
@@ -150,8 +154,34 @@ final class ImportTests: XCTestCase {
         try fm.moveItem(at: paths.install, to: work.appending(path: "Previous"))
         try fm.copyItem(at: work.appending(path: "Previous"), to: paths.install)
         try fm.removeItem(at: save)
-        Importer.removeLeftovers(in: paths.root, game: .hp1)
+        try fm.moveItem(at: paths.record, to: work.appending(path: "installation.json"))
+        await Importer.removeLeftovers(in: paths)
         XCTAssertEqual(try Data(contentsOf: save), Data("progress".utf8))
+        XCTAssertTrue(Files.exists(paths.record))
+        XCTAssertFalse(Files.exists(work))
+
+        // Quit after everything but the tidying up, then played on: the newer save wins.
+        work = paths.root.appending(path: ".Import-E")
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        try fm.copyItem(at: paths.install, to: work.appending(path: "Previous"))
+        try Data("further".utf8).write(to: save)
+        await Importer.removeLeftovers(in: paths)
+        XCTAssertEqual(try Data(contentsOf: save), Data("further".utf8))
+        XCTAssertFalse(Files.exists(work))
+
+        // Quit after the record stepped aside, before the copy did: the record comes back.
+        work = paths.root.appending(path: ".Import-C")
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        try fm.moveItem(at: paths.record, to: work.appending(path: "Previous.json"))
+        await Importer.removeLeftovers(in: paths)
+        XCTAssertTrue(Files.exists(paths.record))
+
+        // A first setup quit just after the copy moved in: the new record is kept.
+        work = paths.root.appending(path: ".Import-D")
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        try fm.moveItem(at: paths.record, to: work.appending(path: "installation.json"))
+        await Importer.removeLeftovers(in: paths)
+        XCTAssertTrue(Files.exists(paths.record))
         XCTAssertFalse(Files.exists(work))
     }
 }

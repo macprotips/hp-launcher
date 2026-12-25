@@ -24,7 +24,7 @@ extension GameID {
     /// Why Remastered can't play this imported copy, or nil if it can.
     func remasteredProblem(with record: InstallRecord?) -> String? {
         guard let expected = remasteredExecutableSHA256, record?.executableSHA256 != expected else { return nil }
-        return "Remastered supports the North American PC release of \(title), and this copy is a different one. Original can still play it."
+        return "Remastered needs the North American PC release of \(title). Original can play this copy."
     }
 }
 

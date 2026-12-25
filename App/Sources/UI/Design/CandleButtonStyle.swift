@@ -2,21 +2,23 @@ import SwiftUI
 
 /// The gold pill used for Play and Set Up.
 struct CandleButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { Candle(configuration: configuration) }
+    var scale: CGFloat = 1
+    func makeBody(configuration: Configuration) -> some View { Candle(configuration: configuration, scale: scale) }
 
     private struct Candle: View {
         let configuration: Configuration
+        let scale: CGFloat
         @Environment(\.isEnabled) private var enabled
         @State private var hovering = false
 
         var body: some View {
             configuration.label
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 15 * scale, weight: .semibold))
                 .labelStyle(Tight())
                 .foregroundStyle(Color(red: 0.16, green: 0.11, blue: 0.05))
-                .frame(minWidth: 132)
-                .padding(.horizontal, 22)
-                .frame(height: 42)
+                .frame(minWidth: 132 * scale)
+                .padding(.horizontal, 22 * scale)
+                .frame(height: 42 * scale)
                 .background {
                     Capsule().fill(LinearGradient(colors: [Theme.candle, Theme.gold], startPoint: .top, endPoint: .bottom))
                         .overlay(Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 0.5))

@@ -1,14 +1,13 @@
 import Foundation
 
-/// A CrossOver installation, judged by what it contains rather than by its version alone.
-/// ARM64 builds (the Preview line) run x86 games through FEX and are fast. x86 builds (the 26.x
-/// releases) run under Rosetta and are much slower: HP2 takes about 80 s to reach its title screen.
+/// A CrossOver installation, judged by what it contains as well as its version. The Preview line is
+/// ARM64 and runs the games through FEX; the 26.x releases are x86 and run under Rosetta.
 struct CrossOver: Equatable, Sendable {
     enum Kind: String, Sendable { case arm64, x86 }
     enum Support: Equatable, Sendable { case tested, compatible }
 
     /// Previews the games have been played on. The oldest is the minimum.
-    static let testedPreviews = ["20260821", "20261015"]
+    static let testedPreviews = ["20260821", "20261015", "20261223"]
     static let knownLocations = [
         "/Applications/CrossOver.app",
         "/Applications/CrossOver Preview.app",
@@ -39,10 +38,10 @@ struct CrossOver: Equatable, Sendable {
             || ["x86_64", "aarch64"].contains { fm.fileExists(atPath: root.appending(path: "lib/wine/\($0)-windows/winemetal.dll").path) }
     }
 
-    enum Problem: Error, Equatable, Sendable {
+    enum Problem: LocalizedError, Equatable, Sendable {
         case notCrossOver, unsupportedVersion(String), missingGraphics(String)
 
-        var message: String {
+        var errorDescription: String? {
             switch self {
             case .notCrossOver: "That isn’t CrossOver. Choose CrossOver 26 or newer, or CrossOver Preview."
             case .unsupportedVersion(let name): "\(name) is too old. Choose CrossOver 26 or newer, or CrossOver Preview."

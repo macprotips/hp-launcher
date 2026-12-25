@@ -6,7 +6,7 @@ struct SetupView: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     let game: GameID
-    /// One open panel serves every step: SwiftUI handles only one file importer per view reliably.
+    /// One open panel for every step: SwiftUI handles only one file importer per view reliably.
     private enum Choice { case crossOver, files, graphics, engine }
     @State private var choosing = false
     @State private var target = Choice.files   // separate from `choosing`, which resets before the result arrives
@@ -16,15 +16,19 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 24) {
             let edition = library.state(game).edition
             let original = edition == .original
-            Text("Set Up \(game.title)").font(Theme.display(26))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(edition.title.uppercased()).font(Theme.display(11)).tracking(2.2).foregroundStyle(Theme.gold)
+                Text("Set Up \(game.title)").font(Theme.display(26))
+            }
             VStack(spacing: 0) {
                 if original {
                     Step(number: 1, title: "CrossOver", detail: crossOverDetail, done: library.crossOver != nil,
                          action: library.crossOver == nil ? "Choose…" : "Change…") { choose(.crossOver) }
                     Divider().padding(.leading, 58)
                 }
-                Step(number: original ? 2 : 1, title: "Your game files", detail: filesDetail(original: original),
-                     done: library.isInstalled(game) && filesProblem(original: original) == nil,
+                Step(number: original ? 2 : 1, title: "Your game files", detail: filesDetail,
+                     done: library.isInstalled(game) && library.filesProblem(game) == nil,
+                     warning: library.filesProblem(game) != nil,
                      action: library.isInstalled(game) ? "Replace…" : "Choose…",
                      enabled: library.activity == nil) { choose(.files) }
                 if original {
@@ -66,20 +70,7 @@ struct SetupView: View {
         .onExitCommand { if library.activity == nil { dismiss() } }
         .interactiveDismissDisabled(library.activity != nil)
         .fileImporter(isPresented: $choosing, allowedContentTypes: allowedTypes) { result in
-            guard case .success(let url) = result else { return }
-            problem = nil
-            switch target {
-            case .crossOver:
-                do { try library.useCrossOver(at: url) }
-                catch let issue as CrossOver.Problem { problem = issue.message } catch { problem = error.localizedDescription }
-            case .files:
-                Task { do { try await library.importGame(game, from: url) } catch { problem = error.localizedDescription } }
-            case .graphics:
-                Task { do { try await library.installGraphics(game, from: url) } catch { problem = error.localizedDescription } }
-            case .engine:
-                let engine = CustomEngine(path: url.path, arguments: library.state(game).customEngine?.arguments ?? "")
-                if engine.exists { library.setCustomEngine(engine, for: game) } else { problem = "That isn’t an app or a program HP Launcher can start." }
-            }
+            if case .success(let url) = result { use(url) }
         }
         .fileDialogDefaultDirectory(target == .crossOver ? URL(filePath: "/Applications") : target == .graphics ? .downloadsDirectory : nil)
     }
@@ -89,12 +80,29 @@ struct SetupView: View {
         choosing = true
     }
 
+    private func use(_ url: URL) {
+        problem = nil
+        Task {
+            do {
+                switch target {
+                case .crossOver: try library.useCrossOver(at: url)
+                case .files: try await library.importGame(game, from: url)
+                case .graphics: try await library.installGraphics(game, from: url)
+                case .engine:
+                    let engine = CustomEngine(path: url.path, arguments: library.state(game).customEngine?.arguments ?? "")
+                    try require(engine.exists, "That isn’t an app or a program HP Launcher can start.")
+                    library.setCustomEngine(engine, for: game)
+                }
+            } catch { problem = error.localizedDescription }
+        }
+    }
+
     private var allowedTypes: [UTType] {
         switch target {
         case .crossOver: [.applicationBundle]
         case .graphics: [.zip]
         case .engine: [.application, .unixExecutable]
-        default: [.folder, .zip, .diskImage, UTType(filenameExtension: "iso") ?? .data]
+        case .files: [.folder, .zip, .diskImage, UTType(filenameExtension: "iso") ?? .data]
         }
     }
 
@@ -105,23 +113,16 @@ struct SetupView: View {
                 : "Another developer’s engine for \(game.title), such as a decompilation or recompilation. A Mac app or a command-line program."
         }
         guard engine.exists else { return "\(engine.name) isn’t where it was. Choose it again." }
-        let ready = engine.isOpenHP1 ? "OpenHP1, set up to use your game files." : "\(engine.name). It starts in the game folder."
+        let ready = if engine.isOpenHP1 { "OpenHP1, set up to use your game files." }
+            else if engine.isApp { "\(engine.name). Add {game} to its arguments if it needs the game folder." }
+            else { "\(engine.name). It starts in the game folder." }
         guard engine.needsApproval else { return ready }
         return ready + " The first time, macOS will say it can’t open it, because it came from the internet. Click Done, then in System Settings > Privacy & Security, click Open Anyway and press Play again."
     }
 
-    /// Why the installed copy can't be played in this edition, if it can't.
-    private func filesProblem(original: Bool) -> String? {
-        guard let record = library.record(game) else { return nil }
-        if original && record.copyProtected {
-            return "This copy still has its disc copy protection, which can’t run in CrossOver. Choose a copy without it, or play Remastered."
-        }
-        return library.state(game).edition == .remastered ? game.remasteredProblem(with: record) : nil
-    }
-
-    private func filesDetail(original: Bool) -> String {
+    private var filesDetail: String {
         guard let record = library.record(game) else { return "The folder your PC copy of \(game.title) is installed in, or a ZIP or disc image of it." }
-        if let problem = filesProblem(original: original) { return problem }
+        if let problem = library.filesProblem(game) { return problem }
         return "Installed: \(record.fileCount) files, \(ByteCountFormatter.string(fromByteCount: record.bytes, countStyle: .file))."
     }
 
@@ -174,6 +175,7 @@ private struct Step: View {
     let title: String
     let detail: String
     let done: Bool
+    var warning = false
     let action: String
     var enabled = true
     let perform: () -> Void
@@ -182,14 +184,16 @@ private struct Step: View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Group {
                 if done { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                else if warning { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                 else { Image(systemName: "\(number).circle").foregroundStyle(.secondary) }
             }
+            .accessibilityLabel(done ? "Done" : warning ? "Needs attention" : "Step \(number)")
             .font(.system(size: 20))
             .frame(width: 24)
             .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 14, weight: .semibold))
-                Text(LocalizedStringKey(detail)).font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(LocalizedStringKey(detail)).font(.system(size: 13)).foregroundStyle(warning ? .primary : .secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
             Button(action, action: perform).disabled(!enabled)

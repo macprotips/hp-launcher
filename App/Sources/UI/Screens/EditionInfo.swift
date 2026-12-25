@@ -13,7 +13,7 @@ struct EditionInfo: View {
                 "Needs a copy without disc copy protection.",
                 "Keyboard and mouse.",
             ])
-            section("Remastered", lines: remasteredAvailable ? remasteredLines : ["Coming in a later update."])
+            section("Remastered", lines: remasteredAvailable ? remasteredLines : ["Not available yet."])
             section("Custom", lines: [
                 "Another developer’s engine, such as a decompilation or recompilation, run on your game files.",
                 "Choose the engine in Setup. It keeps its own saves and settings.",
@@ -28,7 +28,7 @@ struct EditionInfo: View {
         switch game {
         case .hp2:
             lines += ["Built on SurrealEngine, an open-source recreation of the original Unreal Engine.",
-                      "Plays any PC copy, including one with disc copy protection.", "Plug in a controller and play."]
+                      "Plays any PC copy, including one with disc copy protection.", "Works with controllers."]
         case .hp3:
             lines += ["Its engine is written from scratch for this game.",
                       "Needs the North American PC release.", "Keyboard and mouse for now."]

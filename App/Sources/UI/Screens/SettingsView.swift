@@ -11,17 +11,24 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent {
+                // Not LabeledContent, which pins the button to the first line.
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("CrossOver")
+                        Group {
+                            if let crossOver = library.crossOver { Text(crossOver.name) }
+                            else { Text("Not found. Get it from [codeweavers.com](https://www.codeweavers.com/crossover).").tint(Theme.gold) }
+                        }
+                        .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
                     Button(library.crossOver == nil ? "Choose…" : "Change…") { choosingCrossOver = true }
-                } label: {
-                    Text("CrossOver")
-                    Text(library.crossOver?.name ?? "Not found. Get it from codeweavers.com.")
                 }
                 if let problem {
                     Label(problem, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange)
                 }
             } footer: {
-                Text("CrossOver runs the Original games. Remastered doesn’t need it.")
+                Text("Only Original uses CrossOver.")
             }
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
@@ -38,7 +45,7 @@ struct SettingsView: View {
         .fileImporter(isPresented: $choosingCrossOver, allowedContentTypes: [.applicationBundle]) { result in
             guard case .success(let url) = result else { return }
             do { try library.useCrossOver(at: url); problem = nil }
-            catch let issue as CrossOver.Problem { problem = issue.message } catch { problem = error.localizedDescription }
+            catch { problem = error.localizedDescription }
         }
         .fileDialogDefaultDirectory(URL(filePath: "/Applications"))
         .sheet(isPresented: $showingLicenses) {

@@ -49,6 +49,8 @@ enum Files {
     static func freeSpace(at url: URL) -> Int64 {
         var probe = url
         while !exists(probe) { probe.deleteLastPathComponent() }
-        return (try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? 0
+        let values = try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        // The first is 0 on some external drives.
+        return max(values?.volumeAvailableCapacityForImportantUsage ?? 0, Int64(values?.volumeAvailableCapacity ?? 0))
     }
 }

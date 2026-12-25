@@ -20,11 +20,10 @@ struct GamePaths: Sendable {
         root = data.game(game)
     }
 
-    /// The imported copy, shared by both editions. The bottle reaches it through a link at C:\HPx.
+    /// The imported copy, shared by every edition. The bottle reaches it through a link at C:\HPx.
     var install: URL { root.appending(path: "Game") }
     var system: URL { install.appending(path: game.systemFolder) }
     var record: URL { root.appending(path: "installation.json") }
-    var files: URL { root.appending(path: "imported-files.json") }
     var log: URL { root.appending(path: "Logs/launcher.log") }
 
     var bottles: URL { root.appending(path: "Bottles") }

@@ -12,7 +12,7 @@ struct HPLauncherApp: App {
                 .frame(minWidth: 960, idealWidth: 1040, minHeight: 600, idealHeight: 660)
                 .preferredColorScheme(.dark)
                 .tint(Theme.gold)
-                .onAppear { delegate.library = library }
+                .onAppear { delegate.attach(library) }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in library.refresh() }
         }
         .windowToolbarStyle(.unified)
@@ -31,10 +31,10 @@ struct HPLauncherApp: App {
         .windowResizability(.contentSize)
 
         Settings {
+            // No gold tint: on a form it makes buttons hard to read as buttons.
             SettingsView()
                 .environment(library)
                 .preferredColorScheme(.dark)
-                .tint(Theme.gold)
         }
     }
 }
